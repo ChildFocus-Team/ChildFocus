@@ -1,5 +1,6 @@
 package com.childfocus
 
+import com.childfocus.data.ServerConfig
 import android.app.Application
 import android.content.Intent
 import com.childfocus.service.WebBlockerManager
@@ -18,6 +19,7 @@ class ChildFocusApp : Application() {
         // Initialise WebBlockerManager with an application-level Context
         // before any Service, Activity or ViewModel tries to use it.
         WebBlockerManager.init(this)
+        ServerConfig.init(this)
 
         // Ensure BlockOverlayService is running as soon as the process starts.
         // startForegroundService is safe to call even if the service is already

@@ -44,12 +44,18 @@
         android:visibility="visible"/>
 
     <!-- Suggestion cards container — R.id.llSuggestions used in both Kotlin files -->
+    <HorizontalScrollView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="24dp"
+    android:scrollbars="none">
+
     <LinearLayout
         android:id="@+id/llSuggestions"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginBottom="24dp"/>
+        android:orientation="horizontal"/>
+    </HorizontalScrollView>
 
     <!-- Dismiss button — R.id.btnClose used in ChildFocusAccessibilityService -->
     <Button

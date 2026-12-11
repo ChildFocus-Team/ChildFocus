@@ -1,5 +1,6 @@
 package com.childfocus.service
 
+import com.childfocus.data.ServerConfig
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.os.Handler
@@ -23,6 +24,8 @@ import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
 
 class ChildFocusAccessibilityService : AccessibilityService() {
+private val BASE_URL: String
+    get() = ServerConfig.baseUrl()
 
     companion object {
         // ── Change this ONE line to switch targets ────────────────────────
@@ -33,9 +36,8 @@ class ChildFocusAccessibilityService : AccessibilityService() {
         //   your current WiFi IP still matches before running the app.
         //        private const val FLASK_HOST = "backend-railway-production-1e1e.up.railway.app"
         //        private const val FLASK_PORT = 443
-        private const val FLASK_HOST = "192.168.100.228"
+        private const val FLASK_HOST = "127.0.0.1"
         private const val FLASK_PORT = 5000
-        private const val BASE_URL = "http://$FLASK_HOST:$FLASK_PORT"
 
         private const val TITLE_RESET_MS = 5 * 60 * 1000L
         private const val DEBOUNCE_MS = 1500L
