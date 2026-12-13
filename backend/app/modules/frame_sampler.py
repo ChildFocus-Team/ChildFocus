@@ -135,7 +135,7 @@ def _ydl_opts(extra: dict = None, cookies_file: str = None) -> dict:
                 # softer regional enforcement than the web client.
                 # Do NOT replace with android_vr — that client only serves DASH
                 # streams and does NOT bypass geo-restrictions.
-                "player_client": ["web", "tv_embedded", "android"]
+                "player_client": ["default", "android"]
             }
         },
         "http_headers": {
@@ -173,7 +173,7 @@ def fetch_video(video_id: str, max_duration: int = MAX_DOWNLOAD_SECONDS,
         try:
             opts = _ydl_opts(
                 extra={
-                    "format":            "worst[ext=mp4]/worst",
+                    "format":            "worst[ext=mp4]/worst/wv*[protocol=https]+wa[protocol=https]/wv*+wa",
                     "outtmpl":           output_path,
                     "download_sections": [f"*0-{max_duration}"],
                     "postprocessors":    [],
