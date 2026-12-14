@@ -65,10 +65,11 @@ fun LandingScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
+                .align(Alignment.Center)
+                .padding(top = 64.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 28.dp, vertical = 32.dp)
-                .align(Alignment.Center)
         ) {
 
             // ── Logo / title ─────────────────────────────────────────────────
