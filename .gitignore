@@ -11,6 +11,10 @@ build/
 # Secrets
 client_secret.json
 token.pkl
+cookies.txt
+*.jks
+*.keystore
+keystore.properties
 
 # Virtual environment
 venv/
@@ -20,6 +24,7 @@ env/
 # Flask
 instance/
 *.db
+*.bak
 
 # Temp files from frame_sampler
 *.mp4
@@ -36,9 +41,19 @@ Thumbs.db
 
 # IDE
 .vscode/
-.idea/backend/app/models/*.pkl
-ml_training/outputs/*.pkl
+.idea/
 
-echo logs/ >> .gitignore
-echo .idea/ >> .gitignore
-echo requirements_old2.txt >> .gitignore
+# Logs and leftovers
+logs/
+requirements_old2.txt
+structure.txt
+
+# Android build output
+.gradle/
+.kotlin/
+android/app/release/
+*.apk
+*.aab
+
+# Model training outputs
+ml_training/outputs/*.pkl

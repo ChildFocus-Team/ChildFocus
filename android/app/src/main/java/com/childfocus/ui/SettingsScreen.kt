@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -26,12 +27,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.childfocus.data.ServerConfig
 import com.childfocus.service.ChildFocusAccessibilityService
 import com.childfocus.service.WebBlockerAccessibilityService
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlin.concurrent.thread
 
 // ─────────────────────────────────────────────
 //  Helper utilities
@@ -148,6 +154,139 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
                 AllPermissionsGrantedBanner()
             } else {
                 MissingPermissionsNote()
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text     = "Server Connection",
+                style    = MaterialTheme.typography.labelLarge,
+                color    = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
+            )
+
+            ServerAddressCard()
+        }
+    }
+}
+
+// ─────────────────────────────────────────────
+//  Server address card
+// ─────────────────────────────────────────────
+
+@Composable
+private fun ServerAddressCard() {
+    val context = LocalContext.current
+
+    var address by remember { mutableStateOf(ServerConfig.baseUrl()) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var isError by remember { mutableStateOf(false) }
+    var testing by remember { mutableStateOf(false) }
+
+    Card(
+        shape    = RoundedCornerShape(16.dp),
+        colors   = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier            = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(text = "Backend server address", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+
+            Text(
+                text = "Address of the PC running the ChildFocus backend, for example " +
+                        "192.168.1.16 or 192.168.1.16:5000 (same Wi-Fi). " +
+                        "Use 127.0.0.1 when connected by USB with adb reverse.",
+                fontSize   = 13.sp,
+                color      = MaterialTheme.colorScheme.onSurfaceVariant,
+                lineHeight = 18.sp
+            )
+
+            OutlinedTextField(
+                value           = address,
+                onValueChange   = { address = it; message = null },
+                label           = { Text("Server address") },
+                singleLine      = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                modifier        = Modifier.fillMaxWidth()
+            )
+
+            message?.let {
+                Text(
+                    text     = it,
+                    fontSize = 13.sp,
+                    color    = if (isError) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.primary
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        val saved = ServerConfig.save(context, address)
+                        if (saved != null) {
+                            address = saved
+                            message = "Saved: $saved"
+                            isError = false
+                        } else {
+                            message = "That does not look like a valid address."
+                            isError = true
+                        }
+                    },
+                    shape          = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    modifier       = Modifier.weight(1f)
+                ) { Text("Save", fontSize = 13.sp) }
+
+                OutlinedButton(
+                    onClick = {
+                        val saved = ServerConfig.save(context, address)
+                        if (saved == null) {
+                            message = "That does not look like a valid address."
+                            isError = true
+                        } else {
+                            address = saved
+                            message = "Testing..."
+                            isError = false
+                            testing = true
+                            thread {
+                                val result: Pair<String, Boolean> = try {
+                                    val conn = URL("$saved/health").openConnection() as HttpURLConnection
+                                    conn.connectTimeout = 4000
+                                    conn.readTimeout    = 4000
+                                    val code = conn.responseCode
+                                    conn.disconnect()
+                                    if (code == 200) "Connected: the server is reachable." to false
+                                    else "The server answered with code $code." to true
+                                } catch (e: Exception) {
+                                    "Could not reach the server: ${e.message}" to true
+                                }
+                                message = result.first
+                                isError = result.second
+                                testing = false
+                            }
+                        }
+                    },
+                    enabled        = !testing,
+                    shape          = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    modifier       = Modifier.weight(1f)
+                ) { Text("Test", fontSize = 13.sp) }
+
+                OutlinedButton(
+                    onClick = {
+                        ServerConfig.reset(context)
+                        address = ServerConfig.baseUrl()
+                        message = "Reset to $address"
+                        isError = false
+                    },
+                    shape          = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    modifier       = Modifier.weight(1f)
+                ) { Text("Reset", fontSize = 13.sp) }
             }
         }
     }
