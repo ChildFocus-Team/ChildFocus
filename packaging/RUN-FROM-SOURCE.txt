@@ -1,0 +1,135 @@
+CHILDFOCUS - RUNNING FROM SOURCE CODE
+=====================================
+
+This guide explains how to run ChildFocus from the source code in
+ChildFocus-source.zip instead of using the installer. It was written for
+Windows 10/11 (64-bit). You can ignore the README.md inside the zip where it
+mentions Firebase or google-services.json: the app does not use Firebase.
+
+The project has two parts:
+  backend\   Python (Flask) server that analyses YouTube videos
+  android\   Kotlin Android app
+
+
+-----------------------------------------------------------------------
+PART 1 - THE BACKEND
+-----------------------------------------------------------------------
+
+What you need installed
+  - Python 3.13        (python.org)   tick "Add python.exe to PATH"
+  - Node.js v24        (nodejs.org)   needed by yt-dlp to read YouTube pages
+  - ffmpeg 8.0.1+      (gyan.dev/ffmpeg/builds)  folder with ffmpeg.exe on PATH
+  - Internet access
+
+  Check in a NEW Command Prompt:
+      python --version
+      node --version
+      ffmpeg -version
+
+  (Optional: setup.bat in the project root can install these on a fresh PC.
+   It expects Node 24.14.0 and ffmpeg 8.0.1; if it offers to replace newer
+   versions you already have, choose "keep current version".)
+
+Steps (run in Command Prompt)
+
+  1. Unzip ChildFocus-source.zip. The folder is called ChildFocus-source.
+
+  2. Create the virtual environment and install the packages:
+         cd ChildFocus-source\backend
+         python -m venv venv
+         venv\Scripts\activate
+         pip install -r requirements.txt
+         pip install -U --pre "yt-dlp[default]"
+     (The second pip line gets the newest yt-dlp, which YouTube downloads
+      depend on. The first pip line may take several minutes.)
+
+  3. Create the settings file backend\.env with three lines
+     (use Notepad; save it as .env, not .env.txt):
+         SECRET_KEY=any-long-random-text
+         YOUTUBE_API_KEY=your-youtube-data-api-v3-key
+         DATABASE_URL=sqlite:///childfocus.db
+     A free key: https://console.cloud.google.com > enable "YouTube Data
+     API v3" > Credentials > Create credentials > API key.
+
+  4. Create the database (run from the ChildFocus-source folder, one level up):
+         cd ..
+         backend\venv\Scripts\python.exe -c "import sqlite3; c=sqlite3.connect('database/childfocus.db'); c.executescript(open('database/schema.sql',encoding='utf-8-sig').read()); c.commit(); print('ok')"
+     It prints: ok
+
+  5. Start the server:
+         cd backend
+         python run.py
+     Leave the window open. It prints "Running on http://127.0.0.1:5000".
+
+  6. Test (in a second Command Prompt):
+         curl http://localhost:5000/health
+     The answer contains "status": "ok" and shows that the Naive Bayes model
+     (backend\app\models\nb_model.pkl) is loaded.
+
+  7. Try a full analysis (takes about 20-60 seconds the first time):
+         echo {"video_url":"https://www.youtube.com/watch?v=pkD3Q2bpsqs"} > %TEMP%\full.json
+         curl -X POST http://localhost:5000/classify_full -H "Content-Type: application/json" -d @%TEMP%\full.json
+     The answer contains oir_label (Educational, Neutral or Overstimulating)
+     and the scores. Asking again returns the saved result at once
+     ("cached": true).
+
+Where things are
+  backend\app\routes\       API endpoints (/health, /metadata, /classify_fast,
+                            /classify_full, /classify_by_title)
+  backend\app\modules\      video sampling, heuristic analysis, Naive Bayes,
+                            fusion of both scores
+  backend\app\models\       trained Naive Bayes model
+  database\schema.sql       database tables
+  ml_training\              notebooks and scripts used to train the model
+  docs\                     API notes (parts may be older than the code)
+
+Common problems
+  - "Requested format is not available" or a thumbnail-only result: update
+    yt-dlp with   pip install -U --pre "yt-dlp[default]"   and make sure
+    Node.js is installed.
+  - "no such table: videos": step 4 was skipped.
+  - API key errors: check the key and that YouTube Data API v3 is enabled.
+
+
+-----------------------------------------------------------------------
+PART 2 - THE ANDROID APP
+-----------------------------------------------------------------------
+
+What you need
+  - Android Studio (current stable version)
+  - JDK 21. Android Studio bundles one; if Gradle reports that it cannot find
+    Java 21, install "Eclipse Temurin 21" and restart Android Studio.
+  - An Android phone (Android 10 or newer) with USB debugging turned on
+  - Internet access for the first Gradle sync
+
+Steps
+  1. In Android Studio choose Open and select the folder  ChildFocus-source\android
+     If it offers to upgrade the Android Gradle Plugin, choose "Don't upgrade".
+     (The project uses Gradle 8.11.1 and Android Gradle Plugin 8.9.0; Gradle
+     downloads itself on the first sync, which can take several minutes.)
+
+  2. Build the app:
+        Build > Assemble Project
+     or in Command Prompt:
+        cd ChildFocus-source\android
+        gradlew.bat assembleDebug
+     The APK is created at  app\build\outputs\apk\debug\app-debug.apk
+
+  3. Install it on the phone (USB cable, USB debugging on):
+        adb install -r app\build\outputs\apk\debug\app-debug.apk
+     adb is in the Android SDK folder: %LOCALAPPDATA%\Android\Sdk\platform-tools
+
+  4. Open the app and grant the two permissions (Display over other apps and
+     the Accessibility service) from the gear icon > Settings.
+
+  5. Tell the app where the backend runs. Either:
+       a. Same Wi-Fi: gear icon > Server Connection > type the PC's IP address
+          (run ipconfig on the PC) > Test; or
+       b. USB cable: keep the default 127.0.0.1 and run on the PC:
+            adb reverse tcp:5000 tcp:5000
+
+  6. Play a video in YouTube with the backend running. The server window shows
+     the request, and an Overstimulating result shows the block screen.
+
+The Firebase file android\app\google-services.json is an empty placeholder and
+is not used by the build.
